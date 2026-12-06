@@ -1,50 +1,36 @@
-In this repository, `Jprime_and_Kprime_Iterations.py` script is designed to calculate the dynamical electron correlation energy of the Lithium atom ($Z=3$) ground state, utilizing Second-Order Perturbation Theory. Specifically, it evaluates the spatial transition integrals for single-electron virtual excitations ($2s \to 3s, 4s, 5s$, and $6s$) by applying the `scipy.integrate.dblquad` adaptive quadrature algorithm. The `Radial_Probability_Densities.py` script is designed to plot radial probability densities for each perturbation correction and for the Variational Method. 
+# Lithium ground state: second-order perturbation channel, variational integrals, and radial densities
 
-## J' and K' Iteration Script
+Scripts accompanying the article *"Ground-State Energy of the Lithium Atom: Perturbation Theory and the Variational Method"* (revised version). The scripts use atomic units internally (Hartree, Bohr radius) and convert energies to eV with 1 E_h = 27.211386 eV. They treat the lithium atom (Z = 3, 1s² 2s), with the zeroth-order Hamiltonian H₀ built from bare-nucleus hydrogenic orbitals.
 
-### Adaptive Quadrature Algorithm
+```bash
+pip install -r requirements.txt
+mkdir -p figures
+```
 
-The scipy.integrate.dblquad function utilizes an adaptive quadrature algorithm that dynamically refines its integration step size in regions where the mathematical function changes rapidly. This method was specifically chosen because it evaluates the entire spatial domain from zero to infinity, completely eliminating the truncation and discretization errors inherent to fixed-grid approaches. As a result, it seamlessly captures both the ultra-sharp probability density peak of the $1s$ core electron near the nucleus and the highly diffuse exponential tails of upper virtual orbitals simultaneously.
+## Scripts
 
-### Computational Approach
+| Script | Purpose | Main result |
+|---|---|---|
+| `Jprime_and_Kprime_iterations.py` | Original script (first version of the article). Computes J′, K′ and E⁽²⁾ for 2s → 3s…6s with `scipy.integrate.dblquad`. | −4.347 eV (n = 3–6) |
+| `pt2_convergence.py` | Convergence study of the bound 2s → ns channel up to n = 100, with an n⁻³ tail estimate. Writes `pt2_convergence.dat` (columns: n, J′, K′, ΔE, E⁽²⁾ₙ, cumulative sum, in eV). Its values for n = 3–6 agree with the original script. | −4.683 eV (all bound ns) |
+| `pt2_complete_s_channel.py` | Complete 2s → s channel, bound states **and continuum**. The radial s-wave hydrogenic Hamiltonian is diagonalized by finite differences in a large box; the pseudo-states form a complete set. Usage: `python pt2_complete_s_channel.py L h Ecut` (defaults: 150 0.004 300). | −6.989 eV (continuum: −2.31 eV) |
+| `first_order_2s_orbital.py` | First-order perturbed valence orbital φ₂ₛ + Σ cₖ φₖ, with cₖ = (2J′ − K′)/(E₀ − Eₖ). It is computed for the 3s–6s admixture and for the complete s channel, and the script prints ⟨r⟩ for each orbital. Produces `figures/prob-density.png` (Fig. 2). Replaces `Radial_Probability_Densities.py`. | ⟨r⟩₂ₛ: 2.00 → 2.91 (3s–6s), 2.81 (complete) a₀ |
+| `twoparam_integrals.py` | Symbolic derivation (sympy) of all integrals of the two-parameter variational wave function (S, T₁ₛ₂ₛ, V_N1s2s, V₁₁₁₂, J₁ₛ₂ₛ, K₁ₛ₂ₛ), followed by a check of the article's formulas and minimization of E(ζ₁, ζ₂). | ζ₁ = 2.6797, ζ₂ = 1.8683, E = −201.19 eV |
+| `make_figures.py` | Energy comparison figures (Figs. 1 and 3) and the convergence figure (Fig. 4, which reads `pt2_convergence.dat`). | |
 
-This computational approach executes a double numerical integration across the entire spatial domain (from zero to infinity, `np.inf`), dynamically adjusting its mathematical step size to ensure a better precision. Consequently, it achieves high precision and accurately models complex quantum mechanical behaviors. These include effectively capturing the diffuse exponential tails of higher virtual states (such as the $6s$ orbital) alongside the highly concentrated probability density peak of the $1s$ core electron.
+## Physics notes
 
-### Mathematical Variables
+- **Scope of the second-order calculation.** Only the single excitations of the valence electron into s orbitals are evaluated. Single excitations into l ≠ 0 orbitals vanish, because the ground state has L = 0. Not included are the core single excitations 1s → ns and all double excitations (1s² → nl n′l and 1s 2s → nl n′l, including p², d², …). The complete second-order coefficient of the 1/Z expansion is E⁽²⁾ = −0.408166 E_h = −11.11 eV (Z.-C. Yan, M. Tambasco, G. W. F. Drake, Phys. Rev. A 57, 1652 (1998)). The 2s → s channel computed here accounts for about 63 % of it.
+- **Bound states vs. continuum.** The bound hydrogenic ns states are not a complete set. Summing over them converges (as n⁻³) to −4.68 eV, but the continuum adds another −2.31 eV.
+- **Screening vs. correlation.** Because H₀ is the bare-nucleus Hamiltonian, the second-order correction contains screening and orbital relaxation as well as electron correlation. The variational energies (−198.35 eV and −201.19 eV) lie above the Hartree–Fock limit (−202.26 eV), so they contain no electron correlation.
 
-* **$r, r_1, r_2$**: Radial distances of the interacting electrons from the nucleus.
-* **$n$**: Principal quantum number ($3, 4, 5, 6$) that determines the energy level and spatial spread of the virtual orbital.
-* **$Z$**: Atomic number (Nuclear charge).
-* **$J'$** (Coulomb Integral): Represents the electrostatic repulsion between the $1s$ core and the virtual transition density.
-* **$K'$** (Exchange Integral): Denotes the quantum mechanical spatial exchange interaction resulting from the Pauli Exclusion Principle.
-* **$\Delta E$** (Energy Denominator): The zeroth-order energy difference between the ground and excited configurations.
-* **$E^{(2)}$**: The final second-order energy contribution, computed via the Rayleigh-Schrödinger formula.
-  
-## Radial Probability Densities Script
+## Reproducing the article's numbers
 
-This part of the script shows the radial probability density of the Lithium atom's ground and perturbed states. It visually explains how electron correlation and screening effects change the spatial distribution of the wavefunctions.
-
-### Purpose and Physical Mechanism
-
-The main goal is to visually compare the independent-particle model (zeroth-order baseline) with the correlated model (second-order perturbation theory) and the optimized variational model. 
-
-In the independent-particle baseline, we assume the electrons feel the full nuclear charge ($Z=3$) and we completely ignore the repulsion between electrons. To include this dynamical correlation in our physics model, the second-order perturbation approach mixes higher-energy virtual orbitals ($3s, 4s, 5s, 6s$) into the baseline $2s$ state. This mixing changes the shape of the wavefunction to reduce the electron-electron repulsion. We then compare this new distribution to the variational method, which uses effective nuclear charges to simulate how inner-shell electrons shield the nucleus.
-
-### Computational Approach
-
-The script creates a spatial grid starting from the nucleus up to $8$ Bohr radii. It calculates the analytical hydrogenic wavefunctions, creates a linear combination using the calculated second-order perturbation coefficients, and uses numerical integration to re-normalize the new state. Finally, it plots all probability curves together to show how the orbitals relax and contract.
-
-### Mathematical Variables and Functions
-
-* **$R_{ns}(n, Z, r)$**: The radial part of the hydrogenic wavefunction. It shows the probability amplitude of finding an electron at a radial distance $r$. Here, $n$ is the principal quantum number and $Z$ is the nuclear charge.
-* **$P(r)$**: The radial probability density. It describes the real probability of finding the electron inside a spherical shell of radius $r$ and thickness $dr$. The formula is:
-  $$P(r) = r^2 |R_{ns}(r)|^2$$
-* **$c$** (`c_coeffs`): The second-order correction coefficients as seen in Table I in article. They show how much each virtual $ns$ state mixes into the $2s$ state to lower the Coulomb repulsion.
-* **$Z_{eff}$**: The effective nuclear charge. The variational approach uses it to model how inner-shell electrons shield the electrostatic pull of the nucleus ($Z_{eff} = 2.68$ for the $1s$ orbital, $Z_{eff} = 1.87$ for the $2s$ orbital).
-
-* ### Code Command References
-
-* **`np.linspace(0, 8, 1000)`**: Generates 1000 evenly spaced spatial points from 0 to 8 Bohr radii ($a_0$), defining the discrete integration and plotting grid.
-* **`eval_genlaguerre(n - 1, 1, x)`**: Evaluates the Generalized Laguerre Polynomial of degree $n-1$ and alpha parameter 1, which forms the orthogonal polynomial basis of the hydrogenic radial wavefunction.
-* **`simpson(y, x)`**: Executes numerical integration via Simpson's composite rule over the spatial grid to compute the normalization integral $\int P(r) dr$, ensuring total probability strictly equals 1.
-
+```bash
+python pt2_convergence.py            # Table I, pt2_convergence.dat
+python pt2_complete_s_channel.py     # complete channel / continuum
+python pt2_complete_s_channel.py 250 0.003 600   # box-size check (slow)
+python first_order_2s_orbital.py     # Fig. 2 and <r> values
+python twoparam_integrals.py         # two-parameter integrals and minimum
+python make_figures.py               # Figs. 1, 3, 4
+```
