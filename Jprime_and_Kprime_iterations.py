@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from scipy.integrate import dblquad
 from scipy.special import eval_genlaguerre
 
